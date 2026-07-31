@@ -724,44 +724,34 @@
     }
 
     function buildCompiledHtml() {
+      // Получаем текущие данные из полей ввода
       const newStudentPin = document.getElementById('cfgStudentPin').value.trim() || STUDENT_PIN;
       const newTeacherPin = document.getElementById('cfgTeacherPin').value.trim() || TEACHER_PIN;
       const ghOwner = document.getElementById('ghOwner').value.trim();
       const ghRepo = document.getElementById('ghRepo').value.trim();
-      const ghToken = document.getElementById('ghToken').value.trim();
       const studentName = document.getElementById('studentName').value;
 
+      // Получаем HTML-код всей страницы
       let fullHtml = document.documentElement.outerHTML;
 
-      // Replace state variables with updated constants
+      // ОЧИСТКА: Удаляем любые токены из текста ПЕРЕД тем, как менять их в коде
+      fullHtml = fullHtml.replace(/ghp_[A-Za-z0-9_]{30,}/g, "");
+      
+      // Находим и очищаем поля ввода токена, чтобы они были пустыми в результирующем файле
+      fullHtml = fullHtml.replace(/id="ghToken"\s+value=".*?"/gi, 'id="ghToken" value=""');
+      fullHtml = fullHtml.replace(/id="ghToken"\s+placeholder="ghp_.*?"/gi, 'id="ghToken" placeholder="ghp_..."');
+
+      // Обновляем параметры, исключая сам токен
       fullHtml = fullHtml.replace(/let STUDENT_PIN = ".*?";/, `let STUDENT_PIN = "${newStudentPin}";`);
       fullHtml = fullHtml.replace(/let TEACHER_PIN = ".*?";/, `let TEACHER_PIN = "${newTeacherPin}";`);
       fullHtml = fullHtml.replace(/let GH_OWNER = ".*?";/, `let GH_OWNER = "${ghOwner}";`);
       fullHtml = fullHtml.replace(/let GH_REPO = ".*?";/, `let GH_REPO = "${ghRepo}";`);
-      
-      // CRITICAL SECURITY FIX FOR GITHUB SECRET PROTECTION:
-      // 1. Keep JS GH_TOKEN variable empty
       fullHtml = fullHtml.replace(/let GH_TOKEN = ".*?";/, `let GH_TOKEN = "";`);
 
-      // 2. Erase the active token string completely if present anywhere in the DOM text
-      if (ghToken) {
-        fullHtml = fullHtml.split(ghToken).join("");
-      }
-
-      // 3. Purge any ghp_ or github_pat_ patterns from fullHtml string
-      fullHtml = fullHtml.replace(/ghp_[A-Za-z0-9_]{30,255}/g, "");
-      fullHtml = fullHtml.replace(/github_pat_[A-Za-z0-9_]{20,255}/g, "");
-
-      // 4. Ensure input field value for ghToken is completely empty in DOM outerHTML
-      fullHtml = fullHtml.replace(/id="ghToken"\s+value=".*?"/gi, 'id="ghToken" value=""');
-
-      // Replace JSON arrays
+      // Обновляем данные таблиц
       fullHtml = fullHtml.replace(/let hwData = \[[\s\S]*?\];/, `let hwData = ${JSON.stringify(hwData, null, 2)};`);
       fullHtml = fullHtml.replace(/let trialData = \[[\s\S]*?\];/, `let trialData = ${JSON.stringify(trialData, null, 2)};`);
       fullHtml = fullHtml.replace(/let lessonData = \[[\s\S]*?\];/, `let lessonData = ${JSON.stringify(lessonData, null, 2)};`);
-
-      // Replace student name
-      fullHtml = fullHtml.replace(/id="studentName" value=".*?"/gi, `id="studentName" value="${escapeHtml(studentName)}"`);
 
       return "<!DOCTYPE html>\n" + fullHtml;
     }
